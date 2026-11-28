@@ -1,20 +1,139 @@
-"""SQLite helpers shared by the whole app.
-
-Owners (see docs/PROJECT_PLAN.md, Section 6):
-- B adds table creation for `diabetes_sample` and `features`, plus `load_xy(features)`.
-- D adds table creation for `training_runs`, plus `save_run(...)`.
-"""
+"""SQLite helpers shared by the whole application."""
 
 import sqlite3
 from pathlib import Path
 
-from src.config import get_db_path
+import pandas as pd
+
+from src.config import get_db_path, TARGET_COLUMN
 
 
-def get_connection(db_path=None) -> sqlite3.Connection:
+FEATURE_COLUMNS = [
+    "HighBP",
+    "HighChol",
+    "CholCheck",
+    "BMI",
+    "Smoker",
+    "Stroke",
+    "HeartDiseaseorAttack",
+    "PhysActivity",
+    "Fruits",
+    "Veggies",
+    "HvyAlcoholConsump",
+    "AnyHealthcare",
+    "NoDocbcCost",
+    "GenHlth",
+    "MentHlth",
+    "PhysHlth",
+    "DiffWalk",
+    "Sex",
+    "Age",
+    "Education",
+    "Income",
+]
+
+
+def get_connection(db_path=None):
     """Return a fresh connection with rows accessible by column name."""
     db_path = Path(db_path) if db_path is not None else get_db_path()
     db_path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(db_path)
     connection.row_factory = sqlite3.Row
     return connection
+
+
+def create_data_tables():
+    """
+    Create the diabetes_sample and features tables if they do not exist.
+    """
+
+    columns_sql = ",\n        ".join(
+        f"{column} INTEGER NOT NULL" for column in FEATURE_COLUMNS
+    )
+
+    create_sample_sql = f"""
+        CREATE TABLE IF NOT EXISTS diabetes_sample (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            {columns_sql},
+            {TARGET_COLUMN} INTEGER NOT NULL
+        )
+    """
+
+    create_features_sql = """
+        CREATE TABLE IF NOT EXISTS features (
+            name TEXT PRIMARY KEY,
+            label TEXT NOT NULL,
+            description TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            min_value REAL,
+            max_value REAL
+        )
+    """
+
+    connection = get_connection()
+
+    try:
+        connection.execute(create_sample_sql)
+        connection.execute(create_features_sql)
+
+        connection.commit()
+
+    except sqlite3.Error:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+
+def load_xy(features):
+    """
+    Load selected features and the target column from the database.
+
+    Args:
+        features: List of feature column names to load.
+
+    Returns:
+        A tuple containing:
+            X: DataFrame containing the selected features.
+            y: Series containing the target values.
+    """
+
+    if not features:
+        raise ValueError("At least one feature must be selected.")
+
+    if len(features) != len(set(features)):
+        raise ValueError("Duplicate features are not allowed.")
+
+    invalid_features = [
+        feature for feature in features
+        if feature not in FEATURE_COLUMNS
+    ]
+
+    if invalid_features:
+        raise ValueError(
+            f"Invalid features: {invalid_features}"
+        )
+
+    selected_columns = ", ".join(
+        f'"{feature}"' for feature in features
+    )
+
+    sql_statement = f"""
+        SELECT {selected_columns}, "{TARGET_COLUMN}"
+        FROM diabetes_sample
+        ORDER BY id
+    """
+
+    connection = get_connection()
+
+    try:
+        df = pd.read_sql_query(sql_statement, connection)
+
+        X = df[features].copy()
+        y = df[TARGET_COLUMN].copy()
+
+        return X, y
+
+    finally:
+        connection.close()
