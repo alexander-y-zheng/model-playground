@@ -10,11 +10,12 @@ import requests
 import streamlit as st
 
 API_URL = os.getenv("API_URL", "http://localhost:8000")
-TIMEOUT_SECONDS = 30
+TIMEOUT_SECONDS = 30  # training requests can take a few seconds
+HEALTH_TIMEOUT_SECONDS = 5  # health check should answer instantly; keeps Home fast if the API hangs
 
 API_DOWN_MESSAGE = (
-    f"Can't reach the API at {API_URL}."
-    f"Start it in another terminal with 'uvicorn app.main:app --reload', then run again."
+    f"Can't reach the API at {API_URL}. "
+    "Start it in another terminal with `uvicorn main:app --reload`, then try again."
 )
 
 class ApiError(Exception):
@@ -23,7 +24,7 @@ class ApiError(Exception):
 def get_health() -> dict | None:
     """Return the API's /health response, or None if the API isn't reachable."""
     try:
-        response = requests.get(f"{API_URL}/health", timeout=5)
+        response = requests.get(f"{API_URL}/health", timeout=HEALTH_TIMEOUT_SECONDS)
         response.raise_for_status()
         return response.json()
     except requests.RequestException:
@@ -37,7 +38,7 @@ def _error_detail(response: requests.Response) -> str:
         return response.text or response.reason
 
     if isinstance(detail, list):
-        messages = [] 
+        messages = []
         for error in detail:
             location = ".".join(str(part) for part in error.get("loc", [])[1:])
             message = error.get("msg", "invalid value")
