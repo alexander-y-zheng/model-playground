@@ -137,3 +137,47 @@ def load_xy(features):
 
     finally:
         connection.close()
+
+def get_feature_kinds(features):
+    """
+    Look up the kind of each feature in the features table.
+
+    Args:
+        features: List of feature column names.
+
+    Returns:
+        Dict mapping each feature to its kind ("binary", "ordinal",
+        "count" or "continuous"), in the same order as `features`.
+        Example: {"BMI": "continuous", "Age": "ordinal"}
+    """
+
+    if not features:
+        return {}
+
+    placeholders = ", ".join(["?"] * len(features))
+
+    sql_statement = f"""
+        SELECT name, kind
+        FROM features
+        WHERE name IN ({placeholders})
+    """
+
+    connection = get_connection()
+
+    try:
+        rows = connection.execute(sql_statement, list(features)).fetchall()
+
+    finally:
+        connection.close()
+
+    kinds = {row["name"]: row["kind"] for row in rows}
+
+    missing = [feature for feature in features if feature not in kinds]
+
+    if missing:
+        raise ValueError(
+            f"No metadata for feature(s): {', '.join(missing)}. "
+            "Build the database with: python -m scripts.load_data"
+        )
+
+    return {feature: kinds[feature] for feature in features}
