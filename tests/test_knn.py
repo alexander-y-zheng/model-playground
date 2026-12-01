@@ -1,11 +1,12 @@
-
 """Tests for the KNN model."""
+
+import pandas as pd
 
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from src.ml.knn import build_model
+from src.ml.knn import build_model, explain
 
 
 def test_build_model_with_scaling():
@@ -45,3 +46,90 @@ def test_build_model_parameters():
     assert knn.n_neighbors == 7
     assert knn.metric == "manhattan"
     assert knn.weights == "distance"
+
+
+def test_explain_k_curve():
+    X_train = pd.DataFrame({
+        "BMI": [20, 25, 30, 35, 40, 45],
+        "HighBP": [0, 0, 1, 1, 0, 1]
+    })
+    X_test = pd.DataFrame({
+        "BMI": [22, 38],
+        "HighBP": [0, 1]
+    })
+    y_train = pd.Series([0, 0, 1, 1, 0, 1])
+    y_test = pd.Series([0, 1])
+
+    params = {
+        "n_neighbors": 5,
+        "metric": "euclidean",
+        "weights": "uniform",
+        "scale": True
+    }
+
+    result = explain(X_train, X_test, y_train, y_test, params)
+
+    assert len(result["k_curve"]) == 3
+    assert [entry["k"] for entry in result["k_curve"]] == [1, 3, 5]
+    assert result["k_curve"][0]["k"] == 1
+    assert result["k_curve"][-1]["k"] == 5
+
+
+def test_explain_feature_ranges():
+    X_train = pd.DataFrame({
+        "BMI": [20, 25, 30, 35, 40, 45],
+        "HighBP": [0, 0, 1, 1, 0, 1]
+    })
+    X_test = pd.DataFrame({
+        "BMI": [22, 38],
+        "HighBP": [0, 1]
+    })
+    y_train = pd.Series([0, 0, 1, 1, 0, 1])
+    y_test = pd.Series([0, 1])
+
+    result = explain(
+        X_train, X_test, y_train, y_test,
+        {"n_neighbors": 5, "scale": True}
+    )
+
+    ranges = result["feature_ranges"]
+
+    assert ranges[0] == {"feature": "BMI", "min": 20.0, "max": 45.0}
+    assert ranges[1] == {"feature": "HighBP", "min": 0.0, "max": 1.0}
+
+
+def test_explain_scaling_setting():
+    X_train = pd.DataFrame({"BMI": [20, 25, 30, 35, 40, 45]})
+    X_test = pd.DataFrame({"BMI": [22, 38]})
+    y_train = pd.Series([0, 0, 1, 1, 0, 1])
+    y_test = pd.Series([0, 1])
+
+    result = explain(
+        X_train, X_test, y_train, y_test,
+        {"n_neighbors": 5, "scale": False}
+    )
+
+    assert result["scaled"] is False
+
+
+def test_explain_full_k_curve():
+    X_train = pd.DataFrame({
+        "BMI": list(range(50))
+    })
+    X_test = pd.DataFrame({
+        "BMI": [10, 40]
+    })
+    y_train = pd.Series([0, 1] * 25)
+    y_test = pd.Series([0, 1])
+
+    result = explain(
+        X_train,
+        X_test,
+        y_train,
+        y_test,
+        {"n_neighbors": 5, "scale": True}
+    )
+
+    assert len(result["k_curve"]) == 25
+    assert result["k_curve"][0]["k"] == 1
+    assert result["k_curve"][-1]["k"] == 49
