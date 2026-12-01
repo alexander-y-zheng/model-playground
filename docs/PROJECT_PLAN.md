@@ -467,7 +467,7 @@ model-playground/
 python -m venv .venv
 .venv\Scripts\activate            # Windows   (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
-python scripts/load_data.py       # builds data/app.db from the committed CSV
+python -m scripts.load_data       # builds data/app.db from the committed CSV
 uvicorn main:app --reload         # terminal 1 → http://localhost:8000/docs
 streamlit run streamlit_app/Home.py   # terminal 2
 pytest                            # run all tests
