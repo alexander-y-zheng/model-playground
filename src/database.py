@@ -1,6 +1,7 @@
 """SQLite helpers shared by the whole application."""
-
+import json
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -137,3 +138,116 @@ def load_xy(features):
 
     finally:
         connection.close()
+
+def create_run_tables():
+    """Create the training_runs and app_meta tables if they do not exist"""
+    create_runs_sql = """
+        CREATE TABLE IF NOT EXISTS training_runs (
+            run_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            model_type TEXT NOT NULL,
+            features_json TEXT NOT NULL,
+            params_json TEXT NOT NULL,
+            test_size REAL NOT NULL,
+            random_state INTEGER NOT NULL,
+            metrics_json TEXT NOT NULL,
+            duration_ms REAL NOT NULL,
+            created_at TEXT NOT NULL
+        )
+        """
+    create_meta_sql = """
+        CREATE TABLE IF NOT EXISTS app_meta(
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+            )
+            """
+    connection = get_connection()
+
+    try:
+        connection.execute(create_runs_sql)
+        connection.execute(create_meta_sql)
+        connection.commit()
+    except sqlite3.Error:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+def save_run(model_type, features, params, test_size, random_state, 
+             metrics, duration_ms):
+    """Insert one training run and return its run_id"""
+
+    create_run_tables()
+
+    insert_sql = """
+        INSERT INTO training_runs (
+            model_type, features_json, params_json, test_size,
+            random_state, metrics_json, duration_ms, created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """
+
+    values = (
+        model_type,
+        json.dumps(features),
+        json.dumps(params),
+        test_size,
+        random_state,
+        json.dumps(metrics),
+        duration_ms,
+        datetime.now(timezone.utc).isoformat(),
+    )
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.execute(insert_sql, values)
+        connection.commit()
+        return cursor.lastrowid
+    
+    except sqlite3.Error:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+def get_dataset_version():
+    """Return the current dataset version (1 if it has never been set)"""
+   
+    create_run_tables()
+
+    connection = get_connection()
+
+    try:
+        row = connection.execute(
+            "SELECT value FROM app_meta WHERE key = 'dataset_version'"
+        ).fetchone()
+
+        return int(row["value"]) if row else 1
+    finally:
+        connection.close()
+
+def bump_dataset_version():
+    """Increase the dataset version by 1 and return the new value"""
+
+    new_version = get_dataset_version() + 1
+
+    upsert_sql = """
+        INSERT INTO app_meta (key, value)
+        VALUES ('dataset_version', ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value
+    """
+
+    connection = get_connection()
+
+    try:
+        connection.execute(upsert_sql, (str(new_version),))
+        connection.commit()
+        return new_version
+    
+    except sqlite3.Error:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+    
