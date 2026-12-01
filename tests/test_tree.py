@@ -1,7 +1,17 @@
 """Tests for POST /train/tree (Member C, docs/PROJECT_PLAN.md Section 7C)."""
 
+# Imports 
 import pytest
+from pathlib import Path
 
+import pandas as pd
+from sklearn.model_selection import train_test_split
+
+from src.ml.tree import build_model, explain
+from src.routes.tree import TreeParams
+
+
+# --- Endpoint tests -------------------------------------------------------------
 VALID_PAYLOAD = {
     "features": ["BMI", "Age"],
     "test_size": 0.2,
@@ -51,3 +61,42 @@ def test_unknown_feature_returns_422(client):
     payload = {**VALID_PAYLOAD, "features": ["BMI", "NotAFeature"]}
     response = client.post("/train/tree", json=payload)
     assert response.status_code == 422
+
+# --- Model tests (src/ml/tree.py) -------------------------------------------
+FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "sample_200.csv"
+FEATURES = ["BMI", "Age", "GenHlth", "HighBP"]
+
+@pytest.fixture
+def split():
+    df = pd.read_csv(FIXTURE)
+    return train_test_split(df[FEATURES], df["Diabetes_binary"],
+                            test_size=0.2, random_state=42, stratify=df["Diabetes_binary"])
+
+
+def train(split, **params):
+    X_train, X_test, y_train, y_test = split
+    model = build_model(TreeParams(**params)).fit(X_train, y_train)
+    return explain(model, X_train, X_test, y_train, y_test)
+
+
+def test_depth_one_tree_has_two_leaves(split):
+    details = train(split, max_depth=1)
+    assert details["n_leaves"] == 2
+    assert details["actual_depth"] == 1
+
+
+def test_importances_sum_to_one_and_are_sorted(split):
+    importances = train(split)["feature_importances"]
+    values = [item["value"] for item in importances]
+    assert {item["feature"] for item in importances} == set(FEATURES)
+    assert abs(sum(values) - 1) < 0.01
+    assert values == sorted(values, reverse=True)
+
+
+def test_depth_curve_shows_overfitting(split):
+    curve = train(split)["depth_curve"]
+    assert [point["depth"] for point in curve] == list(range(1, 21))
+    assert curve[-1]["train_accuracy"] >= curve[0]["train_accuracy"]
+
+def test_tree_dot_is_a_graphviz_diagram(split):
+    assert train(split)["tree_dot"].startswith("digraph Tree")
