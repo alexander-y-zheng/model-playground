@@ -1,12 +1,16 @@
 """Tests for the KNN model."""
 
 import pandas as pd
+import pytest
 
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+from pydantic import ValidationError
+
 from src.ml.knn import build_model, explain
+from src.routes.knn import KNNTrainRequest
 
 
 def test_build_model_with_scaling():
@@ -133,3 +137,56 @@ def test_explain_full_k_curve():
     assert len(result["k_curve"]) == 25
     assert result["k_curve"][0]["k"] == 1
     assert result["k_curve"][-1]["k"] == 49
+
+
+def test_knn_request_defaults():
+    request = KNNTrainRequest(
+        features=["BMI", "HighBP"]
+    )
+
+    assert request.params.n_neighbors == 5
+    assert request.params.metric == "euclidean"
+    assert request.params.weights == "uniform"
+    assert request.params.scale is True
+
+
+def test_knn_request_custom_parameters():
+    request = KNNTrainRequest(
+        features=["BMI", "Age"],
+        params={
+            "n_neighbors": 7,
+            "metric": "manhattan",
+            "weights": "distance",
+            "scale": False
+        }
+    )
+
+    assert request.params.n_neighbors == 7
+    assert request.params.metric == "manhattan"
+    assert request.params.weights == "distance"
+    assert request.params.scale is False
+
+
+@pytest.mark.parametrize("n_neighbors", [0, 51])
+def test_knn_request_invalid_n_neighbors(n_neighbors):
+    with pytest.raises(ValidationError):
+        KNNTrainRequest(
+            features=["BMI"],
+            params={"n_neighbors": n_neighbors}
+        )
+
+
+def test_knn_request_invalid_metric():
+    with pytest.raises(ValidationError):
+        KNNTrainRequest(
+            features=["BMI"],
+            params={"metric": "cosine"}
+        )
+
+
+def test_knn_request_invalid_weights():
+    with pytest.raises(ValidationError):
+        KNNTrainRequest(
+            features=["BMI"],
+            params={"weights": "invalid"}
+        )
