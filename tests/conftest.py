@@ -2,6 +2,7 @@
 
 Every test gets its own temporary SQLite file, so tests never touch data/app.db.
 The seeded_db fixture loads fixtures/sample_200.csv into the temporary database.
+Every test also gets an empty cache
 """
 
 from pathlib import Path
@@ -13,6 +14,7 @@ from fastapi.testclient import TestClient
 import main
 from src.config import DB_PATH_ENV_VAR
 from src.database import create_data_tables
+from src.cache import clear_cache
 from scripts.load_data import insert_sample, insert_feature_metadata
 
 
@@ -46,3 +48,11 @@ def client(test_db_path):
 
     with TestClient(main.app) as test_client:
         yield test_client
+
+
+@pytest.fixture(autouse=True)
+def clear_cache_around_test():
+    """Clear the cache before and after each test."""
+    clear_cache()
+    yield
+    clear_cache()
