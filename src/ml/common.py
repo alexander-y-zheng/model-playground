@@ -14,7 +14,8 @@ from sklearn.metrics import (
 from sklearn.model_selection import train_test_split
 
 from src.cache import get_cached, make_cache_key, set_cached
-from src.database import load_xy, save_run
+from src.database import get_feature_kinds, load_xy, save_run
+from src.ml.boundary import compute_decision_boundary
 from src.schemas import Metrics, TrainResponse
 
 MAX_ROC_POINTS = 100
@@ -86,7 +87,10 @@ def run_training(model_type, request, build_model, explain):
     }
     details = explain(model, data)
 
-    boundary = None
+    boundary = compute_decision_boundary(
+        model, X_train, y_train, request.features, 
+        get_feature_kinds(request.features),
+    )
 
     duration_ms = (time.perf_counter() - start) * 1000
 
