@@ -205,8 +205,9 @@ Works for **any** fitted model with `predict_proba`, so every page gets one. Com
   ```python
   def compute_decision_boundary(model, X_train, y_train, features, feature_kinds) -> dict | None:
       # Returns None unless exactly 2 features are selected and both are non-binary.
-      # Builds a 60×60 grid over each feature's range (original units),
-      # predicts P(diabetes) on the grid, and samples ≤400 training points for the scatter.
+      # Builds a 60×60 grid over each feature's 1st-to-99th percentile range (original units)
+      # to reduce the influence of extreme outliers, predicts P(diabetes) on the grid, and samples 
+      # ≤400 training points for the scatter.
   ```
   Output (goes in `TrainResponse.decision_boundary`):
   ```json
