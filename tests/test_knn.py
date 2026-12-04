@@ -71,12 +71,21 @@ def test_explain_k_curve():
         "scale": True
     }
 
-    result = explain(X_train, X_test, y_train, y_test, params)
+    model = build_model(params)
+    model.fit(X_train, y_train)
+
+    data = {
+        "X_train": X_train,
+        "X_test": X_test,
+        "y_train": y_train,
+        "y_test": y_test,
+        "features": ["BMI", "HighBP"]
+    }
+
+    result = explain(model, data)
 
     assert len(result["k_curve"]) == 3
     assert [entry["k"] for entry in result["k_curve"]] == [1, 3, 5]
-    assert result["k_curve"][0]["k"] == 1
-    assert result["k_curve"][-1]["k"] == 5
 
 
 def test_explain_feature_ranges():
@@ -91,27 +100,50 @@ def test_explain_feature_ranges():
     y_train = pd.Series([0, 0, 1, 1, 0, 1])
     y_test = pd.Series([0, 1])
 
-    result = explain(
-        X_train, X_test, y_train, y_test,
-        {"n_neighbors": 5, "scale": True}
-    )
+    params = {"n_neighbors": 5, "scale": True}
+
+    model = build_model(params)
+    model.fit(X_train, y_train)
+
+    data = {
+        "X_train": X_train,
+        "X_test": X_test,
+        "y_train": y_train,
+        "y_test": y_test,
+        "features": ["BMI", "HighBP"]
+    }
+
+    result = explain(model, data)
 
     ranges = result["feature_ranges"]
-
     assert ranges[0] == {"feature": "BMI", "min": 20.0, "max": 45.0}
     assert ranges[1] == {"feature": "HighBP", "min": 0.0, "max": 1.0}
 
 
 def test_explain_scaling_setting():
-    X_train = pd.DataFrame({"BMI": [20, 25, 30, 35, 40, 45]})
-    X_test = pd.DataFrame({"BMI": [22, 38]})
+    X_train = pd.DataFrame({
+        "BMI": [20, 25, 30, 35, 40, 45]
+    })
+    X_test = pd.DataFrame({
+        "BMI": [22, 38]
+    })
     y_train = pd.Series([0, 0, 1, 1, 0, 1])
     y_test = pd.Series([0, 1])
 
-    result = explain(
-        X_train, X_test, y_train, y_test,
-        {"n_neighbors": 5, "scale": False}
-    )
+    params = {"n_neighbors": 5, "scale": False}
+
+    model = build_model(params)
+    model.fit(X_train, y_train)
+
+    data = {
+        "X_train": X_train,
+        "X_test": X_test,
+        "y_train": y_train,
+        "y_test": y_test,
+        "features": ["BMI"]
+    }
+
+    result = explain(model, data)
 
     assert result["scaled"] is False
 
@@ -126,13 +158,20 @@ def test_explain_full_k_curve():
     y_train = pd.Series([0, 1] * 25)
     y_test = pd.Series([0, 1])
 
-    result = explain(
-        X_train,
-        X_test,
-        y_train,
-        y_test,
-        {"n_neighbors": 5, "scale": True}
-    )
+    params = {"n_neighbors": 5, "scale": True}
+
+    model = build_model(params)
+    model.fit(X_train, y_train)
+
+    data = {
+        "X_train": X_train,
+        "X_test": X_test,
+        "y_train": y_train,
+        "y_test": y_test,
+        "features": ["BMI"]
+    }
+
+    result = explain(model, data)
 
     assert len(result["k_curve"]) == 25
     assert result["k_curve"][0]["k"] == 1
