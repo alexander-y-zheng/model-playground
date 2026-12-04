@@ -1,37 +1,45 @@
 """Decision tree model: build_model() and explain(). Owner: C (docs/PROJECT_PLAN.md, Section 7C)."""
 
-# Imports 
-from sklearn.base import clone 
+# Imports
+from sklearn.base import clone
 from sklearn.tree import DecisionTreeClassifier, export_graphviz
 
-# Varaible Definition 
+# Variable Definitions
 CLASS_NAMES = ["No Diabetes", "Diabetes"]
-DIAGRAM_MAX_DEPTH = 4
-DEPTH_CURVE = range(1,21)
+DIAGRAM_MAX_DEPTH = 4          # deeper diagrams are unreadable on the page
+DEPTH_CURVE = range(1, 21)     # matches the max_depth slider (1-20)
+SEED = 42                      # fixed so the same settings always grow the same tree
 
-# Build Model 
-def build_model(params, random_state: int = 42) -> DecisionTreeClassifier:
-    """Build a decision tree model with the given hyperparameters."""
+
+# Build Model
+def build_model(params: dict) -> DecisionTreeClassifier:
+    """An unfitted tree from the request params (run_training passes a dict)."""
     return DecisionTreeClassifier(
-        max_depth=params.max_depth,
-        min_samples_leaf=params.min_samples_leaf,
-        criterion=params.criterion,
-        random_state=random_state
+        max_depth=params["max_depth"],
+        min_samples_leaf=params["min_samples_leaf"],
+        criterion=params["criterion"],
+        random_state=SEED,
     )
 
-# Explain Model
-def explain(model: DecisionTreeClassifier, X_train, X_test, y_train, y_test) -> dict:
-    """The tree-specific model_details for the response."""
-    features = list(X_train.columns)
 
-    # Refit the same tree at every depth (show overfitting). 
+# Explain Model
+def explain(model: DecisionTreeClassifier, data: dict) -> dict:
+    """The tree-specific model_details for the response.
+
+    data comes from run_training: {"X_train", "X_test", "y_train", "y_test", "features"}
+    """
+    X_train, X_test = data["X_train"], data["X_test"]
+    y_train, y_test = data["y_train"], data["y_test"]
+    features = list(data["features"])
+
+    # Refit the same tree at every depth (shows overfitting).
     depth_curve = []
     for depth in DEPTH_CURVE:
         tree = clone(model).set_params(max_depth=depth).fit(X_train, y_train)
         depth_curve.append({
             "depth": depth,
-            "train_accuracy": round(float(tree.score(X_train, y_train))),
-            "test_accuracy": round(float(tree.score(X_test, y_test)))
+            "train_accuracy": round(float(tree.score(X_train, y_train)), 4),
+            "test_accuracy": round(float(tree.score(X_test, y_test)), 4),
         })
 
     importances = sorted(
@@ -41,7 +49,7 @@ def explain(model: DecisionTreeClassifier, X_train, X_test, y_train, y_test) -> 
         reverse=True,
     )
 
-    return_dict = {
+    return {
         "tree_dot": export_graphviz(
             model,
             out_file=None,
@@ -51,12 +59,10 @@ def explain(model: DecisionTreeClassifier, X_train, X_test, y_train, y_test) -> 
             filled=True,
             rounded=True,
             impurity=False,
-            proportion=True
+            proportion=True,
         ),
         "n_leaves": int(model.get_n_leaves()),
         "actual_depth": int(model.get_depth()),
         "feature_importances": importances,
-        "depth_curve": depth_curve
+        "depth_curve": depth_curve,
     }
-
-    return return_dict

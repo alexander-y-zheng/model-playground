@@ -75,8 +75,10 @@ def split():
 
 def train(split, **params):
     X_train, X_test, y_train, y_test = split
-    model = build_model(TreeParams(**params)).fit(X_train, y_train)
-    return explain(model, X_train, X_test, y_train, y_test)
+    model = build_model(TreeParams(**params).model_dump()).fit(X_train, y_train)
+    data = {"X_train": X_train, "X_test": X_test, "y_train": y_train,
+            "y_test": y_test, "features": FEATURES}
+    return explain(model, data)
 
 
 def test_depth_one_tree_has_two_leaves(split):
@@ -97,6 +99,7 @@ def test_depth_curve_shows_overfitting(split):
     curve = train(split)["depth_curve"]
     assert [point["depth"] for point in curve] == list(range(1, 21))
     assert curve[-1]["train_accuracy"] >= curve[0]["train_accuracy"]
+    assert 0 < curve[0]["test_accuracy"] < 1
 
 def test_tree_dot_is_a_graphviz_diagram(split):
     assert train(split)["tree_dot"].startswith("digraph Tree")
