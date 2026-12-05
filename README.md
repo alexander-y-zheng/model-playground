@@ -14,7 +14,7 @@ The full team plan (API contract, schemas, ownership, timeline) is in [docs/PROJ
 |---|---|---|---|---|
 | A —  Alex Zheng | Logistic Regression page + `/train/logistic` | `feature/logistic-regression` | Tune C and penalty, see coefficients, move the threshold to trade precision vs. recall | `tests/test_logistic.py` |
 | A —  Alex Zheng | Shared decision boundary (all model pages) | `feature/decision-boundary` | Pick 2 features and see how the model divides the space | `tests/test_boundary.py` |
-| B —  David Alberino | KNN page + `/train/knn` | `feature/knn`  | Tune k, metric, scaling, see the accuracy-vs-k curve and why scaling matters | `tests/test_knn.py` |
+| B —  David Alberino Jr | KNN page + `/train/knn` | `feature/knn`  | Tune k, metric, scaling, see the accuracy-vs-k curve and why scaling matters | `tests/test_knn.py` |
 | C —  Megan Anderson | Decision Tree page + `/train/tree` | `feature/decision-tree`  | Tune depth and leaf size, see the tree diagram and overfitting curve | `tests/test_tree.py` |
 | C —  Megan Anderson | Run history + Compare Models page | `feature/run-history`, `feature/compare-models`  | Browse past training runs and compare models side by side | `tests/test_runs.py` |
 | D —  Joel Guerra | Naive Bayes page + `/train/naive_bayes` | `feature/naive-bayes`  | Switch Gaussian/Bernoulli, set the prior, see learned class distributions | `tests/test_naive_bayes.py` |

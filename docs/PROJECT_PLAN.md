@@ -7,7 +7,7 @@
 | Member | Model page they own | Shared foundation task |
 |---|---|---|
 | **A** — Alex Zheng | Logistic Regression | Repo setup and app skeletons + shared decision-boundary helper and chart |
-| **B** — David Alberino | K-Nearest Neighbors | Dataset sample + feature metadata |
+| **B** — David Alberino Jr | K-Nearest Neighbors | Dataset sample + feature metadata |
 | **C** — Megan Anderson | Decision Tree | Shared Streamlit components + run history endpoints (+ Compare page stretch) |
 | **D** — Joel Guerra | Naive Bayes | Schemas, shared training pipeline, cache |
 
