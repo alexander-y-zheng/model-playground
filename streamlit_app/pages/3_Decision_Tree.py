@@ -8,6 +8,7 @@ from components.api_client import post_train
 from components.charts import confusion_matrix_chart, metrics_panel, roc_chart
 from components.inputs import feature_picker, split_settings
 from components.intro import model_intro
+from components.boundary_chart import decision_boundary_chart
 
 st.set_page_config(page_title="Decision Tree · Model Playground", page_icon="🧪", layout="wide")
 st.title("Decision Tree")
@@ -75,7 +76,9 @@ with col1:
     confusion_matrix_chart(result["confusion_matrix"])
 with col2:
     roc_chart(result["roc_curve"], result["metrics"]["roc_auc"])
-# TODO: add the decision boundary chart once it's wired into run_training.
+
+st.subheader("Decision boundary")
+decision_boundary_chart(result.get("decision_boundary"), key="tree_decision_boundary")
 
 st.divider()
 details = result["model_details"]
