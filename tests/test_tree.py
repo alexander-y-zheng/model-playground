@@ -103,3 +103,13 @@ def test_depth_curve_shows_overfitting(split):
 
 def test_tree_dot_is_a_graphviz_diagram(split):
     assert train(split)["tree_dot"].startswith("digraph Tree")
+
+
+def test_tree_end_to_end(client,seeded_db):
+    """A full request to the endpoint returns a valid response."""
+    response = client.post("/train/tree", json=payload_with(max_depth=1))
+    assert response.status_code == 200
+    result = response.json()
+    assert result["model_type"] == "tree"
+    assert result["model_details"]["n_leaves"] == 2
+    assert len(result["model_details"]["depth_curve"]) == 20

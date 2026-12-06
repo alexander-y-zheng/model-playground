@@ -3,11 +3,12 @@
 # Imports 
 from typing import Literal 
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.schemas import TrainRequestBase, TrainResponse 
-
+from src.ml.common import run_training
+from src.ml.tree import build_model, explain
 
 # Tree Parameters 
 class TreeParams(BaseModel):
@@ -41,8 +42,4 @@ router = APIRouter(prefix="/train", tags=["Decision Tree"])
 @router.post("/tree", response_model=TrainResponse)
 def train_tree(request: TreeRequest) -> TrainResponse:
     """ Train a decision tree model. Owner: C (docs/PROJECT_PLAN.md, Section 7C). """
-    # TODO: once D's training pipeline merges, replace this with:
-    #   from src.ml.common import run_training
-    #   from src.ml.tree import build_model, explain
-    #   return run_training("tree", request, build_model, explain)
-    raise HTTPException(status_code=501, detail="Not implemented yet: POST /train/tree (Member C)")
+    return run_training("tree", request, build_model, explain)
