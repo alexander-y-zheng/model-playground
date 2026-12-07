@@ -33,9 +33,10 @@ model_intro(
     "Logistic regression is a linear model for binary classification. It predicts the probability of a class label using a logistic function. "
     "The model is trained by finding the best-fitting parameters that minimize the difference between predicted probabilities and actual class labels.",
     try_this=[
-        "What happens to the decision boundary when you add more features?",
-        "How does changing the regularization strength affect the model's performance?",
-        "Why might logistic regression struggle with non-linear decision boundaries?",
+        "Add Smoker and PhysActivity, then set penalty = L1 and C = 0.01: "
+        "which coefficients become exactly 0?",
+        "Slide the threshold to 0.3: what happens to recall?",
+        "Pick BMI + Age: notice the decision boundary is a straight line.",
     ],
 )
 
