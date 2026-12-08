@@ -1,6 +1,6 @@
 """Decision tree page. Owner: C (docs/PROJECT_PLAN.md, Section 7C)."""
 
-# Imports 
+# Imports
 import plotly.graph_objects as go
 import streamlit as st
 

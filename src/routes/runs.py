@@ -10,7 +10,7 @@ from src.database import create_run_tables, get_connection
 router = APIRouter(prefix="/runs", tags=["Runs"])
 
 ModelType = Literal["logistic", "knn", "tree", "naive_bayes"]
-
+MIN_COMPARE, MAX_COMPARE = 2, 10  # how many runs /runs/compare accepts
 
 def _row_to_run(row) -> dict:
     """One training_runs row as JSON-friendly dict."""
@@ -50,12 +50,42 @@ def list_runs(
     return [_row_to_run(row) for row in rows]
 
 
-# Keep /compare above /{run_id}; otherwise FastAPI tries to parse "compare" as a run_id.
+# Compare runs page (Keep above /{run_id})
 @router.get("/compare")
-def compare_runs():
-    """Side-by-side metrics for several runs (stretch: Compare Models page)."""
-    raise HTTPException(status_code=501, detail="Not implemented yet: GET /runs/compare (Member C)")
+def compare_runs(
+    ids: str = Query(..., description="Comma-separated run ids, e.g. 3,7,12", examples=["3,7,12"]),
+):
+    """Several runs side by side, in the order requested (Compare Models page)."""
+    try:
+        # dict.fromkeys drops duplicates but keeps the order the user asked for
+        run_ids = list(dict.fromkeys(int(part) for part in ids.split(",") if part.strip()))
+    except ValueError:
+        raise HTTPException(
+            status_code=422, detail="ids must be comma-separated whole numbers, e.g. 3,7,12"
+        )
+    if not MIN_COMPARE <= len(run_ids) <= MAX_COMPARE:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Pick between {MIN_COMPARE} and {MAX_COMPARE} different runs to compare",
+        )
 
+    create_run_tables()
+    placeholders = ", ".join("?" for _ in run_ids)
+    connection = get_connection()
+    try:
+        rows = connection.execute(
+            f"SELECT * FROM training_runs WHERE run_id IN ({placeholders})", run_ids
+        ).fetchall()
+    finally:
+        connection.close()
+
+    runs_by_id = {row["run_id"]: _row_to_run(row) for row in rows}
+    missing = [run_id for run_id in run_ids if run_id not in runs_by_id]
+    if missing:
+        raise HTTPException(
+            status_code=404, detail=f"Run(s) not found: {', '.join(map(str, missing))}"
+        )
+    return [runs_by_id[run_id] for run_id in run_ids]
 
 @router.get("/{run_id}")
 def get_run(run_id: int):

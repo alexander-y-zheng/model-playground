@@ -5,7 +5,7 @@ from sklearn.base import clone
 from sklearn.tree import DecisionTreeClassifier, export_graphviz
 
 # Variable Definitions
-CLASS_NAMES = ["No Diabetes", "Diabetes"]
+CLASS_NAMES = ["No diabetes", "Diabetes"]
 DIAGRAM_MAX_DEPTH = 4          # deeper diagrams are unreadable on the page
 DEPTH_CURVE = range(1, 21)     # matches the max_depth slider (1-20)
 SEED = 42                      # fixed so the same settings always grow the same tree
