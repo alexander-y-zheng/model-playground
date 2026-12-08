@@ -1,6 +1,6 @@
-"""Tests for POST /train/tree (Member C, docs/PROJECT_PLAN.md Section 7C)."""
+"""Tests for the Decision Tree endpoint and model (Member C, docs/PROJECT_PLAN.md Section 7C)."""
 
-# Imports 
+# Imports
 import pytest
 from pathlib import Path
 
@@ -26,7 +26,7 @@ def payload_with(**params):
 
 
 def test_valid_request_passes_validation(client):
-    """A valid request isn't rejected (it returns 501 until the pipeline is wired in)."""
+    """A valid request passes validation (no 422)."""
     response = client.post("/train/tree", json=VALID_PAYLOAD)
     assert response.status_code != 422
 
@@ -62,18 +62,30 @@ def test_unknown_feature_returns_422(client):
     response = client.post("/train/tree", json=payload)
     assert response.status_code == 422
 
+def test_tree_end_to_end(client,seeded_db):
+    """A full request to the endpoint returns a valid response."""
+    response = client.post("/train/tree", json=payload_with(max_depth=1))
+    assert response.status_code == 200
+    result = response.json()
+    assert result["model_type"] == "tree"
+    assert result["model_details"]["n_leaves"] == 2
+    assert len(result["model_details"]["depth_curve"]) == 20
+
+
 # --- Model tests (src/ml/tree.py) -------------------------------------------
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "sample_200.csv"
 FEATURES = ["BMI", "Age", "GenHlth", "HighBP"]
 
 @pytest.fixture
 def split():
+    """An 80/20 split of the 200-row fixture."""
     df = pd.read_csv(FIXTURE)
     return train_test_split(df[FEATURES], df["Diabetes_binary"],
                             test_size=0.2, random_state=42, stratify=df["Diabetes_binary"])
 
 
 def train(split, **params):
+    """Fit a tree on the split and return explain()'s output."""
     X_train, X_test, y_train, y_test = split
     model = build_model(TreeParams(**params).model_dump()).fit(X_train, y_train)
     data = {"X_train": X_train, "X_test": X_test, "y_train": y_train,
@@ -101,15 +113,6 @@ def test_depth_curve_shows_overfitting(split):
     assert curve[-1]["train_accuracy"] >= curve[0]["train_accuracy"]
     assert 0 < curve[0]["test_accuracy"] < 1
 
+
 def test_tree_dot_is_a_graphviz_diagram(split):
     assert train(split)["tree_dot"].startswith("digraph Tree")
-
-
-def test_tree_end_to_end(client,seeded_db):
-    """A full request to the endpoint returns a valid response."""
-    response = client.post("/train/tree", json=payload_with(max_depth=1))
-    assert response.status_code == 200
-    result = response.json()
-    assert result["model_type"] == "tree"
-    assert result["model_details"]["n_leaves"] == 2
-    assert len(result["model_details"]["depth_curve"]) == 20

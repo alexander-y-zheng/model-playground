@@ -1,5 +1,4 @@
-"""Tests for GET /runs and GET /runs/{run_id} (Member C)."""
-
+"""Tests for GET /runs, GET /runs/compare and GET /runs/{run_id} (Member C)."""
 import pytest
 
 from src.database import save_run

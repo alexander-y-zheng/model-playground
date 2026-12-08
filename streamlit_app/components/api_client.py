@@ -1,7 +1,7 @@
-"""HTTP client for the FastAPI backend.
+"""HTTP client for the FastAPI backend. Owner: C (docs/PROJECT_PLAN.md, Section 6).
 
-Owner: C, who adds get_features(), post_train() and get_runs()
-(docs/PROJECT_PLAN.md, Section 6). A added get_health() for the Home page.
+get_health() was added by A for the Home page. Every other function returns the
+parsed JSON on success, or shows an st.error box and returns None on failure.
 """
 
 import os
@@ -18,8 +18,10 @@ API_DOWN_MESSAGE = (
     "Start it in another terminal with `uvicorn main:app --reload`, then try again."
 )
 
+
 class ApiError(Exception):
     """Raised when the API returns an error response."""
+
 
 def get_health() -> dict | None:
     """Return the API's /health response, or None if the API isn't reachable."""
@@ -107,6 +109,7 @@ def get_runs(model_type: str | None = None, limit: int = 20) -> list[dict] | Non
     except ApiError as error:
         st.error(str(error))
         return None
+
 
 def compare_runs(run_ids: list[int]) -> list[dict] | None:
     """Several runs side by side from GET /runs/compare, in the order given."""
