@@ -1,25 +1,27 @@
 """Decision tree training endpoint. Owner: C (docs/PROJECT_PLAN.md, Section 7C)."""
 
-# Imports 
-from typing import Literal 
+# Imports
+from typing import Literal
 
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field
 
-from src.schemas import TrainRequestBase, TrainResponse 
+from src.schemas import TrainRequestBase, TrainResponse
 from src.ml.common import run_training
 from src.ml.tree import build_model, explain
 
-# Tree Parameters 
+
+# Tree Parameters
 class TreeParams(BaseModel):
     """Decision tree hyperparameters for training, with ranges from project plan (Section 7C)."""
-    max_depth: int | None = Field(4, ge=1, le=20, description="How many yes/no questions deep the tree can go.")
+    max_depth: int = Field(4, ge=1, le=20, description="How many yes/no questions deep the tree can go.")    
     min_samples_leaf: int = Field(default=1, ge=1, le=200, description="Minimum number of samples required to be at a leaf node.")
     criterion: Literal["gini", "entropy"] = Field(default="gini", description="The function to measure the quality of a split.")
 
-# Tree Request 
+
+# Tree Request
 class TreeRequest(TrainRequestBase):
-    """ Body for POST /train/tree endpoint. """
+    """Body for POST /train/tree endpoint."""
     params: TreeParams = Field(default_factory=TreeParams, description="Decision tree hyperparameters for training.")
 
     model_config = ConfigDict(
@@ -37,9 +39,11 @@ class TreeRequest(TrainRequestBase):
         }
     )
 
+
 router = APIRouter(prefix="/train", tags=["Decision Tree"])
+
 
 @router.post("/tree", response_model=TrainResponse)
 def train_tree(request: TreeRequest) -> TrainResponse:
-    """ Train a decision tree model. Owner: C (docs/PROJECT_PLAN.md, Section 7C). """
+    """Train a decision tree model. Owner: C (docs/PROJECT_PLAN.md, Section 7C)."""
     return run_training("tree", request, build_model, explain)
