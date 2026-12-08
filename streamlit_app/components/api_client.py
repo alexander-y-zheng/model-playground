@@ -107,3 +107,11 @@ def get_runs(model_type: str | None = None, limit: int = 20) -> list[dict] | Non
     except ApiError as error:
         st.error(str(error))
         return None
+
+def compare_runs(run_ids: list[int]) -> list[dict] | None:
+    """Several runs side by side from GET /runs/compare, in the order given."""
+    try:
+        return _request("GET", "/runs/compare", params={"ids": ",".join(map(str, run_ids))})
+    except ApiError as error:
+        st.error(str(error))
+        return None

@@ -1,5 +1,7 @@
 """Tests for GET /runs and GET /runs/{run_id} (Member C)."""
 
+import pytest
+
 from src.database import save_run
 
 METRICS = {"accuracy": 0.7, "train_accuracy": 0.8, "precision": 0.7,
@@ -46,3 +48,38 @@ def test_get_one_run_and_404(client):
     run_id = add_run()
     assert client.get(f"/runs/{run_id}").json()["run_id"] == run_id
     assert client.get("/runs/99999").status_code == 404
+
+
+# --- /runs/compare ------------------------------------------------------------
+
+def test_compare_returns_runs_in_requested_order(client):
+    first, second, third = add_run("tree"), add_run("knn"), add_run("logistic")
+    response = client.get("/runs/compare", params={"ids": f"{third},{first}"})
+    assert response.status_code == 200
+    data = response.json()
+    assert [run["run_id"] for run in data] == [third, first]
+    assert data[0]["model_type"] == "logistic"
+    assert data[1]["metrics"]["accuracy"] == 0.7
+
+
+def test_compare_ignores_duplicate_ids(client):
+    a, b = add_run(), add_run()
+    data = client.get("/runs/compare", params={"ids": f"{a},{b},{a}"}).json()
+    assert [run["run_id"] for run in data] == [a, b]
+
+
+def test_compare_unknown_run_returns_404(client):
+    a = add_run()
+    response = client.get("/runs/compare", params={"ids": f"{a},99999"})
+    assert response.status_code == 404
+    assert "99999" in response.json()["detail"]
+
+
+@pytest.mark.parametrize("ids", ["abc", "1", "", ",".join(str(i) for i in range(1, 12))])
+def test_compare_bad_ids_return_422(client, ids):
+    """Not numbers, only one run, none, or more than 10."""
+    assert client.get("/runs/compare", params={"ids": ids}).status_code == 422
+
+
+def test_compare_requires_ids(client):
+    assert client.get("/runs/compare").status_code == 422
