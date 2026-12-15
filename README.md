@@ -76,7 +76,14 @@ Tests use a temporary SQLite database and never modify `data/app.db`.
 
 ## Caching
 
-_Coming in the training pipeline PR (Member D)._ What is cached, how the cache key is built, and how entries expire or are invalidated.
+Training results are cached so that re-running the same settings returns instantly.
+
+- **What is cached:** the full training response for each request (metrics, charts data, model details). Cached responses come back with `"cached": true`, and the pages show a cached badge.
+- **Cache key:** `train:{model_type}:{sha256(...)}`, hashed from everything that changes the result: the features (sorted, so order doesn't matter), the model's params, `test_size`, `random_state`, and the dataset version.
+- **Expiry:** entries expire after 1 hour.
+- **Invalidation:** the dataset version is stored in the `app_meta` table. Calling `bump_dataset_version()` after reloading the data changes every cache key, so old results stop matching.
+- **Run history:** a cache hit does not save a new row to `training_runs`, so run history and Compare Models only show real trainings.
+- **Implementation:** `src/cache.py` uses an in-memory fakeredis store (the MP3 pattern). `redis` is pinned to 8.1.0 because fakeredis 2.40.0 crashes with redis 8.2.0. Tests: `tests/test_cache.py`.
 
 ## Project structure
 
